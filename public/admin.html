@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>BlockedContents 管理</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/admin.js"></script>
+</head>
+<body>
+  <header class="topbar" id="topbar" hidden>
+    <strong>BlockedContents</strong>
+    <button id="logout" class="button quiet" type="button">ログアウト</button>
+  </header>
+
+  <main id="login" class="card login" hidden>
+    <h1>BlockedContents</h1>
+    <form id="login-form" class="stack">
+      <label>管理パスワード
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <button class="button primary wide">ログイン</button>
+      <p class="error" id="login-error" role="alert"></p>
+    </form>
+  </main>
+
+  <main id="dashboard" class="dashboard" hidden>
+    <div class="heading">
+      <h1>配布リンク</h1>
+      <button id="create" class="button primary" type="button">新しいリンク</button>
+    </div>
+    <p id="notice" role="status" class="notice"></p>
+    <p id="empty" class="empty" hidden>まだリンクがありません。「新しいリンク」から、配布したいファイルかURLを登録してください。</p>
+    <ul id="links" class="links"></ul>
+  </main>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="editor-form" class="stack">
+      <h2 id="editor-title"></h2>
+      <label>タイトル
+        <input name="title" maxlength="100" required>
+      </label>
+      <label>説明(任意)
+        <textarea name="description" rows="2" maxlength="1000"></textarea>
+      </label>
+
+      <fieldset>
+        <legend>配布する中身</legend>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="contentType" value="file"> ファイル</label>
+          <label class="choice"><input type="radio" name="contentType" value="url"> URL</label>
+        </div>
+        <label id="file-field"><span id="file-label"></span>
+          <input name="file" type="file">
+        </label>
+        <label id="url-field">配布するURL
+          <input name="url" type="url" maxlength="2000" placeholder="https://" required>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>解除の条件</legend>
+        <ol id="editor-conditions" class="editor-conditions"></ol>
+        <div class="add">
+          <button class="button" type="button" data-add="link">+ SNS登録・リンク</button>
+          <button class="button" type="button" data-add="passphrase">+ 合言葉</button>
+          <button class="button" type="button" data-add="check">+ 確認チェック</button>
+        </div>
+        <p id="reset-note" class="hint">条件を変えると、訪問者の達成状況は最初からになります。</p>
+      </fieldset>
+
+      <label id="slug-field">リンクの文字列(任意)
+        <input name="slug" pattern="[A-Za-z0-9_\-]{3,64}" title="半角英数字と - _ で3〜64文字" placeholder="空欄なら自動で作成">
+      </label>
+
+      <progress id="upload-progress" max="1" value="0" aria-label="アップロードの進み具合" hidden></progress>
+      <p class="error" id="editor-error" role="alert"></p>
+      <div class="buttons">
+        <button id="editor-cancel" class="button" type="button">キャンセル</button>
+        <button id="editor-save" class="button primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm" class="small" aria-labelledby="confirm-text">
+    <p id="confirm-text"></p>
+    <div class="buttons">
+      <button id="confirm-cancel" class="button" type="button">キャンセル</button>
+      <button id="confirm-delete" class="button danger" type="button">削除</button>
+    </div>
+  </dialog>
+
+  <datalist id="label-suggestions">
+    <option value="YouTubeでチャンネル登録する"></option>
+    <option value="Xでフォローする"></option>
+    <option value="Instagramでフォローする"></option>
+    <option value="TikTokでフォローする"></option>
+    <option value="Discordサーバーに参加する"></option>
+  </datalist>
+</body>
+</html>

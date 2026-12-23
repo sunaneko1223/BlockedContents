@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>限定コンテンツ</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/link.js"></script>
+</head>
+<body class="visitor">
+  <main class="card" id="card">
+    <p id="loading">読み込んでいます…</p>
+    <div id="content" hidden>
+      <h1 id="title"></h1>
+      <p id="description" class="description"></p>
+      <div class="progress">
+        <p id="progress-text" role="status"></p>
+        <div id="progress-bar" class="segments" aria-hidden="true"></div>
+      </div>
+      <ol id="conditions" class="conditions"></ol>
+      <button id="unlock" class="button primary wide" type="button" disabled>解除する</button>
+      <section id="result" class="result" tabindex="-1" hidden>
+        <h2>解除しました</h2>
+        <p id="result-note"></p>
+        <a id="result-link" class="button primary wide"></a>
+      </section>
+    </div>
+    <p id="error" class="error" role="alert"></p>
+    <noscript>このページを使うにはJavaScriptを有効にしてください。</noscript>
+  </main>
+</body>
+</html>
