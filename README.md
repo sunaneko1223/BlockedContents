@@ -9,9 +9,9 @@
 
 ## 2つのモード
 
-`DATABASE_URL` を設定すると、DBありのモードになります。
+`DATABASE_URL` を設定すると、DBありのモードになります。手順は[DBを追加する](#dbを追加する任意)を参照してください。
 
-| | DBなし(標準) | DBあり(PostgreSQL) |
+| | DBなし(標準) | DBあり(MongoDB / PostgreSQL) |
 |---|---|---|
 | 配布リンク | 長い(設定を暗号化してURLに入れる) | 短い |
 | 編集・停止・削除 | できない | 管理リンクからできる |
@@ -43,6 +43,65 @@ Renderの無料枠は、15分アクセスがないと停止し、次のアクセ
 - 無料枠のサービスはRender側の都合で再起動されることがあり、完全な24時間稼働は保証されません。確実に動かすなら有料プランを使ってください。
 - 制限は変わることがあります。最新の内容は[Renderのドキュメント](https://render.com/docs/free)で確認してください。
 
+## DBを追加する(任意)
+
+MongoDBかPostgreSQLの接続URLを、環境変数 `DATABASE_URL` に入れるだけです。どちらを使うかはURLの先頭で自動的に判断し、保存に必要なものも自動で作られます。
+
+### 1. 接続URLを用意する
+
+#### MongoDB(Atlas)の場合
+
+1. [MongoDB Atlas](https://www.mongodb.com/atlas)でクラスタを作る
+2. 「Database & Network Access」の「Database Users」で、このサイト専用のユーザーを作る。パスワードは長いランダムな英数字にする
+3. 同じ画面の「IP Access List」で、サーバーからの接続を許可する。Renderの無料枠のように送信元IPを固定できない場合は `0.0.0.0/0` を追加する
+4. クラスタの「Connect」から「Drivers」を選び、接続URLをコピーする
+5. `<password>` を手順2のパスワードに置き換え、`?` の前にDB名(例: `blockedcontents`)を入れる
+
+   ```text
+   mongodb+srv://ユーザー名:パスワード@クラスタ名.xxxxx.mongodb.net/blockedcontents?appName=...
+   ```
+
+**`0.0.0.0/0` は、どこからでも接続を試せる設定です。** 守りはユーザー名とパスワードだけになるので、ほかの大事なデータがあるクラスタとは分け、パスワードを使い回さないでください。
+
+#### PostgreSQL(Neon)の場合
+
+1. [Neon](https://neon.com/)に登録し、プロジェクトを作る
+2. 「Connect」を押し、表示された接続URLをコピーする
+
+   ```text
+   postgresql://ユーザー名:パスワード@ホスト名/DB名?sslmode=require
+   ```
+
+3. URLの `sslmode=require` を `sslmode=verify-full` に書き換える(接続先の証明書を確認する設定。`require` のままでも動くが、起動時に警告が出る)
+
+### 2. サーバーに設定する
+
+1. Renderでサービスを開き、「Environment」で環境変数 `DATABASE_URL` を追加して、接続URLを貼る
+2. 「Save and deploy」で保存する
+3. Renderのログに `DBあり` と出たら完了。サイトでリンクを作ると、管理リンクも表示される
+
+Render以外でも、同じ環境変数を設定して再起動すれば使えます。自分のPCでは `.env` に書きます。
+
+注意点:
+
+- **接続URLにはパスワードが含まれます。** 公開したり、GitHubに上げたりしないでください。
+- `SECRET_KEY` は変えないでください。DBなしで作ったリンクは、追加後もそのまま使えます(編集はできないままです)。
+- DBを外したり消したりすると、DBありで作ったリンクは開けなくなります。
+- `DBなし` と出るときは、環境変数の名前を確認してください。`起動できませんでした` と出るときは、接続URLが正しいか、DBが動いているか、MongoDB Atlasなら「IP Access List」で許可しているかを確認してください。
+- パスワードに `@` や `/` などの記号があるときは、`@` を `%40` にするなどの変換が必要です。
+- MongoDBとPostgreSQLを途中で切り替えても、作成済みのリンクは移りません。
+
+### 無料のDBを選ぶとき
+
+| サービス | 注意点 |
+|---|---|
+| [MongoDB Atlas](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/) | 容量は0.5GBまで。30日間まったく接続がないと停止される |
+| [Neon](https://neon.com/docs/introduction/plans) | 使用時間と通信量に月の上限があり、超えると翌月まで止まる。使わない間は自動で休止し、次のアクセスで復帰する |
+| [Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres) | 利用が少ない状態が7日ほど続くと停止されることがある。Renderからは「Session pooler」の接続URLを使う |
+| [Render](https://render.com/docs/free) | 作成から30日で期限が切れるため、長期の利用には向かない |
+
+GASの定期アクセスはDBに接続しないので、DBの使用時間は増えません。条件は変わることがあるため、最新の内容は各サービスのページで確認してください。
+
 ## ほかのサービスや自分のサーバーで公開する
 
 Node.js 24 が動けば使えます。
@@ -66,7 +125,7 @@ Node.js 24 が動けば使えます。
 | 環境変数 | 初期値 | 内容 |
 |---|---|---|
 | `SECRET_KEY` | なし(必須) | 32文字以上のランダムな文字列 |
-| `DATABASE_URL` | なし | PostgreSQLの接続URL。テーブルは自動で作られる |
+| `DATABASE_URL` | なし | MongoDBかPostgreSQLの接続URL([追加方法](#dbを追加する任意)) |
 | `SITE_NAME` | `BlockedContents` | 画面に出るサイト名 |
 | `CONTACT_URL` | なし | 「問題を報告」で開く連絡先(`https://` または `mailto:`) |
 | `BLOCKED_LINKS` | なし | 停止するリンク番号(カンマ区切り) |
@@ -76,8 +135,6 @@ Node.js 24 が動けば使えます。
 | `HOST` | `0.0.0.0` | 待ち受けるアドレス |
 
 `CLIENT_IP_HEADER` は回数制限に使います。中継サーバーの後ろで設定しないと、全員が同じ接続元とみなされ、まとめて制限されます。逆に、中継サーバーが上書きしないヘッダーを指定すると、偽装して制限を回避されます。Renderでは `cf-connecting-ip` を設定済みですが、これは利用者の報告に基づくもので、公式ドキュメントには記載が見つかっていません。
-
-Renderの無料PostgreSQLは作成から30日で期限が切れます。長く使うなら別のサービスを検討してください。
 
 ## 運営する人へ
 
@@ -99,7 +156,7 @@ Renderの無料PostgreSQLは作成から30日で期限が切れます。長く�
 npm test
 ```
 
-DBありのテストは、空のPostgreSQLの接続URLを `TEST_DATABASE_URL` に設定したときだけ実行されます。設計は [docs/design.md](docs/design.md) にあります。
+DBありのテストは、空のMongoDBかPostgreSQLの接続URLを `TEST_DATABASE_URL` に設定したときだけ実行されます。設計は [docs/design.md](docs/design.md) にあります。
 
 ## ライセンス
 

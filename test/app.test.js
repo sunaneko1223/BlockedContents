@@ -168,6 +168,10 @@ test('設定の間違いは起動時にわかる', () => {
   assert.throws(() => loadConfig({ SECRET_KEY, BLOCKED_HOSTS: 'https://example.com' }), /BLOCKED_HOSTS/);
 });
 
+test('対応していないDBのURLは起動時にわかる', async () => {
+  await assert.rejects(openDatabase('mysql://localhost/db'), /DATABASE_URL/);
+});
+
 test('IPv6は/64単位、IPv4はアドレス単位で制限する', () => {
   assert.equal(limitKey('2001:db8::1'), limitKey('2001:db8:0:0:ffff:1:2:3'));
   assert.notEqual(limitKey('2001:db8:0:1::1'), limitKey('2001:db8:0:2::1'));

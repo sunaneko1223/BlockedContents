@@ -9,7 +9,7 @@
 ## 構成
 
 ```text
-作成者・訪問者 → Nodeサーバー ⇄ PostgreSQL(任意)
+作成者・訪問者 → Nodeサーバー ⇄ MongoDB / PostgreSQL(任意)
                     ↑ 10分ごとにアクセス
                    GAS
 ```
@@ -22,7 +22,8 @@
 | `src/routes.js` | API |
 | `src/links.js` | リンクの作成、検索、停止の判定 |
 | `src/codec.js` | リンクの暗号化と、達成の証明の署名 |
-| `src/db.js` | PostgreSQLの読み書き |
+| `src/db.js` | DBの選択と、PostgreSQLの読み書き |
+| `src/mongo.js` | MongoDBの読み書き |
 | `src/validate.js` | 入力の検証 |
 | `src/limiter.js` | 回数制限 |
 | `public/` | 画面 |

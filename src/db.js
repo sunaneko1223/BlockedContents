@@ -17,6 +17,16 @@ const toLink = (row) => row && {
 };
 
 export async function openDatabase(connectionString) {
+  if (/^postgres(ql)?:/.test(connectionString)) return openPostgres(connectionString);
+  if (/^mongodb(\+srv)?:/.test(connectionString)) {
+    // 使わない環境でメモリを消費しないよう、必要なときだけ読み込む
+    const { openMongo } = await import('./mongo.js');
+    return openMongo(connectionString);
+  }
+  throw new Error('DATABASE_URL は postgresql:// または mongodb:// 、mongodb+srv:// で始めてください。');
+}
+
+async function openPostgres(connectionString) {
   const pool = new pg.Pool({ connectionString, max: 5, connectionTimeoutMillis: 10_000 });
   // 待機中の接続が切れたときのエラーを受けないと、プロセスごと落ちる
   pool.on('error', (error) => console.error('DBとの接続が切れました:', error.message));
