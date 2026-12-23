@@ -165,7 +165,10 @@ test('設定の間違いは起動時にわかる', () => {
   assert.throws(() => loadConfig({}), /SECRET_KEY/);
   assert.throws(() => loadConfig({ SECRET_KEY, PORT: 'x' }), /PORT/);
   assert.throws(() => loadConfig({ SECRET_KEY, CONTACT_URL: 'javascript:alert(1)' }), /CONTACT_URL/);
-  assert.throws(() => loadConfig({ SECRET_KEY, BLOCKED_HOSTS: 'https://example.com' }), /BLOCKED_HOSTS/);
+  for (const host of ['https://example.com', 'exa*mple.com', '*']) {
+    assert.throws(() => loadConfig({ SECRET_KEY, BLOCKED_HOSTS: host }), /BLOCKED_HOSTS/, host);
+  }
+  assert.deepEqual(loadConfig({ SECRET_KEY, BLOCKED_HOSTS: '*.a.example, .b.example, c.example.' }).blockedHosts, ['a.example', 'b.example', 'c.example']);
 });
 
 test('対応していないDBのURLは起動時にわかる', async () => {

@@ -4,8 +4,10 @@ const list = (value = '') => value.split(',').map((item) => item.trim().toLowerC
 
 // 日本語ドメインなども、URLと同じ表記にそろえて比較する
 function parseHost(value) {
-  const url = URL.parse(`http://${value}`);
-  if (!url || /[/:@?#]/.test(value)) throw new Error(`BLOCKED_HOSTS の「${value}」はドメイン名だけにしてください。`);
+  // サブドメインは常に対象なので、*.example.com や .example.com は example.com と同じ意味になる
+  const host = value.replace(/^(\*?\.)/, '');
+  const url = URL.parse(`http://${host}`);
+  if (!url || /[/:@?#*]/.test(host)) throw new Error(`BLOCKED_HOSTS の「${value}」はドメイン名だけにしてください。`);
   return url.hostname.replace(/\.+$/, '');
 }
 

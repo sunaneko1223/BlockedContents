@@ -4,7 +4,13 @@ import { MongoClient } from 'mongodb';
 const COLLECTION = 'blocked_contents_links';
 
 export async function openMongo(connectionString) {
-  const client = new MongoClient(connectionString, { maxPoolSize: 5, serverSelectionTimeoutMS: 10_000 });
+  const client = new MongoClient(connectionString, {
+    maxPoolSize: 5,
+    serverSelectionTimeoutMS: 10_000,
+    // DBが無反応になったとき、訪問者を待たせ続けない(自動で1回再試行されるので、合計は10〜15秒)
+    socketTimeoutMS: 5_000,
+    waitQueueTimeoutMS: 10_000,
+  });
   try {
     await client.connect();
     await client.db().command({ ping: 1 });

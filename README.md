@@ -52,7 +52,7 @@ MongoDBかPostgreSQLの接続URLを、環境変数 `DATABASE_URL` に入れる�
 #### MongoDB(Atlas)の場合
 
 1. [MongoDB Atlas](https://www.mongodb.com/atlas)でクラスタを作る
-2. 「Database & Network Access」の「Database Users」で、このサイト専用のユーザーを作る。パスワードは長いランダムな英数字にする
+2. 「Database & Network Access」の「Database Users」で、このサイト専用のユーザーを作る。パスワードは長いランダムな英数字にし、権限は使うDB(例: `blockedcontents`)の読み書き(`readWrite`)だけにする
 3. 同じ画面の「IP Access List」で、サーバーからの接続を許可する。Renderの無料枠のように送信元IPを固定できない場合は `0.0.0.0/0` を追加する
 4. クラスタの「Connect」から「Drivers」を選び、接続URLをコピーする
 5. `<password>` を手順2のパスワードに置き換え、`?` の前にDB名(例: `blockedcontents`)を入れる
@@ -88,6 +88,7 @@ Render以外でも、同じ環境変数を設定して再起動すれば使え�
 - `SECRET_KEY` は変えないでください。DBなしで作ったリンクは、追加後もそのまま使えます(編集はできないままです)。
 - DBを外したり消したりすると、DBありで作ったリンクは開けなくなります。
 - `DBなし` と出るときは、環境変数の名前を確認してください。`起動できませんでした` と出るときは、接続URLが正しいか、DBが動いているか、MongoDB Atlasなら「IP Access List」で許可しているかを確認してください。
+- PostgreSQLの接続URLに `sslmode` がないと、通信が暗号化されません。必ず付けてください。
 - パスワードに `@` や `/` などの記号があるときは、`@` を `%40` にするなどの変換が必要です。
 - MongoDBとPostgreSQLを途中で切り替えても、作成済みのリンクは移りません。
 
@@ -97,7 +98,7 @@ Render以外でも、同じ環境変数を設定して再起動すれば使え�
 |---|---|
 | [MongoDB Atlas](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/) | 容量は0.5GBまで。30日間まったく接続がないと停止される |
 | [Neon](https://neon.com/docs/introduction/plans) | 使用時間と通信量に月の上限があり、超えると翌月まで止まる。使わない間は自動で休止し、次のアクセスで復帰する |
-| [Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres) | 利用が少ない状態が7日ほど続くと停止されることがある。Renderからは「Session pooler」の接続URLを使う |
+| [Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres) | 利用が少ない状態が7日ほど続くと停止されることがある。Renderからは「Session pooler」の接続URLを使う。通信の暗号化には、管理画面で入手できるCA証明書をサーバーに置き、URLに `?sslmode=verify-full&sslrootcert=証明書のパス` を付ける |
 | [Render](https://render.com/docs/free) | 作成から30日で期限が切れるため、長期の利用には向かない |
 
 GASの定期アクセスはDBに接続しないので、DBの使用時間は増えません。条件は変わることがあるため、最新の内容は各サービスのページで確認してください。

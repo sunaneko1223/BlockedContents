@@ -27,7 +27,7 @@ export async function openDatabase(connectionString) {
 }
 
 async function openPostgres(connectionString) {
-  const pool = new pg.Pool({ connectionString, max: 5, connectionTimeoutMillis: 10_000 });
+  const pool = new pg.Pool({ connectionString, max: 5, connectionTimeoutMillis: 10_000, query_timeout: 10_000 });
   // 待機中の接続が切れたときのエラーを受けないと、プロセスごと落ちる
   pool.on('error', (error) => console.error('DBとの接続が切れました:', error.message));
   await pool.query(SCHEMA);
