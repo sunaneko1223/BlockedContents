@@ -1,14 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { adminRoutes } from './admin.js';
+import { createCodec } from './codec.js';
 import { HttpError, sendJson } from './http.js';
-import { limitKey } from './limiter.js';
-import { createStore } from './store.js';
-import { visitorRoutes } from './visitor.js';
+import { createLimiter, limitKey } from './limiter.js';
+import { createLinks } from './links.js';
+import { apiRoutes } from './routes.js';
 
-const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
-const UPLOAD_TIMEOUT_MS = 60 * 60 * 1000;
 const PUBLIC_DIR = new URL('../public/', import.meta.url);
+const API_LIMIT = { max: 300, windowMs: 60 * 1000 };
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy': "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -23,33 +22,28 @@ const page = (path, file, type) => ['GET', path, async (_req, res) => {
 }];
 
 const PAGES = [
-  ['GET', /^\/$/, (_req, res) => res.writeHead(302, { Location: '/admin' }).end()],
-  page(/^\/admin$/, 'admin.html', 'text/html'),
-  page(/^\/l\/[\w-]+$/, 'link.html', 'text/html'),
+  ['GET', /^\/healthz$/, (_req, res) => res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok')],
+  page(/^\/$/, 'index.html', 'text/html'),
+  page(/^\/manage\/[\w-]+$/, 'index.html', 'text/html'),
+  page(/^\/l\/[\w.-]+$/, 'link.html', 'text/html'),
   page(/^\/favicon\.svg$/, 'favicon.svg', 'image/svg+xml'),
   page(/^\/style\.css$/, 'style.css', 'text/css'),
   page(/^\/common\.js$/, 'common.js', 'text/javascript'),
-  page(/^\/admin\.js$/, 'admin.js', 'text/javascript'),
+  page(/^\/conditions\.js$/, 'conditions.js', 'text/javascript'),
+  page(/^\/editor\.js$/, 'editor.js', 'text/javascript'),
   page(/^\/link\.js$/, 'link.js', 'text/javascript'),
 ];
 
-function rejectCrossSite(req) {
-  const site = req.headers['sec-fetch-site'];
-  if (req.method !== 'GET' && site && site !== 'same-origin') {
-    throw new HttpError(403, '別のサイトからの操作は受け付けていません。');
-  }
-}
-
 function sendError(req, res, error) {
-  // 通信途中の切断(ダウンロードの中止など)は異常ではない
-  const isAborted = ['ERR_STREAM_PREMATURE_CLOSE', 'ECONNRESET'].includes(error.code);
+  // 通信途中の切断は異常ではない
+  const isAborted = error.code === 'ECONNRESET' && req.destroyed;
   if (res.headersSent || isAborted) {
     if (!isAborted) console.error(error);
     res.destroy();
     return;
   }
   const isExpected = error instanceof HttpError;
-  if (!isExpected) console.error(`${req.method} ${req.url}:`, error);
+  if (!isExpected) console.error(`${req.method} ${req.url.slice(0, 40)}:`, error);
   if (!req.complete) res.setHeader('Connection', 'close');
   sendJson(res, isExpected ? error.status : 500, {
     error: isExpected ? error.message : 'サーバーでエラーが発生しました。',
@@ -57,27 +51,24 @@ function sendError(req, res, error) {
   });
 }
 
-export function createApp({ password, dataDir, maxUploadBytes, trustProxy = false, now = Date.now }) {
-  const store = createStore({ dataDir, now });
-  store.cleanup();
-  const cleanupTimer = setInterval(() => {
-    try {
-      store.cleanup();
-    } catch (error) {
-      console.error('定期削除に失敗しました:', error);
-    }
-  }, CLEANUP_INTERVAL_MS).unref();
+export function createApp({ config, db = null, now = Date.now }) {
+  const codec = createCodec(config.secretKey);
+  const links = createLinks({ codec, db, config });
+  const requests = createLimiter({ ...API_LIMIT, now });
 
+  // 複数の値が並ぶヘッダーは、手前の値を訪問者が偽装できるので末尾を使う
   const clientIp = (req) => limitKey(
-    (trustProxy && req.headers['x-forwarded-for']?.split(',').pop().trim()) || req.socket.remoteAddress || '');
-  const isSecure = (req) => trustProxy && req.headers['x-forwarded-proto'] === 'https';
+    (config.clientIpHeader && req.headers[config.clientIpHeader]?.split(',').pop().trim()) || req.socket.remoteAddress || '');
 
-  const context = { store, now, password, maxUploadBytes, clientIp, isSecure };
-  const routes = [...PAGES, ...visitorRoutes(context), ...adminRoutes(context)];
+  const routes = [...PAGES, ...apiRoutes({ links, codec, config, hasDatabase: Boolean(db), now, clientIp })];
 
   async function handle(req, res) {
-    rejectCrossSite(req);
     const path = req.url.split('?')[0];
+    if (path.startsWith('/api/')) {
+      const ip = clientIp(req);
+      if (requests.isBlocked(ip)) throw new HttpError(429, 'アクセスが集中しています。少し待ってからお試しください。');
+      requests.hit(ip);
+    }
     for (const [method, pattern, handler] of routes) {
       const match = method === req.method && pattern.exec(path);
       if (match) return handler(req, res, ...match.slice(1));
@@ -85,7 +76,7 @@ export function createApp({ password, dataDir, maxUploadBytes, trustProxy = fals
     throw new HttpError(404, 'ページが見つかりません。');
   }
 
-  const server = createServer(async (req, res) => {
+  return createServer(async (req, res) => {
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
     try {
       await handle(req, res);
@@ -93,10 +84,4 @@ export function createApp({ password, dataDir, maxUploadBytes, trustProxy = fals
       sendError(req, res, error);
     }
   });
-  server.requestTimeout = UPLOAD_TIMEOUT_MS;
-  server.on('close', () => {
-    clearInterval(cleanupTimer);
-    store.close();
-  });
-  return { server };
 }

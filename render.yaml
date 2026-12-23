@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: blocked-contents
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip

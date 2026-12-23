@@ -1,13 +1,18 @@
 {
   "name": "blocked-contents",
-  "version": "1.0.0",
-  "description": "条件をクリアした人だけにファイルやURLを配布できる、セルフホスト型のリンク作成ツール",
+  "version": "2.0.0",
+  "description": "条件をクリアした人だけにURLを配布できるリンクを、誰でも登録なしで作れるWebアプリ",
   "private": true,
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "test": "node --test"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
   }
 }

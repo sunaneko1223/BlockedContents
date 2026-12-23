@@ -10,7 +10,7 @@
   <script type="module" src="/link.js"></script>
 </head>
 <body class="visitor">
-  <main class="card" id="card">
+  <main class="card">
     <p id="loading">読み込んでいます…</p>
     <div id="content" hidden>
       <h1 id="title"></h1>
@@ -23,12 +23,16 @@
       <button id="unlock" class="button primary wide" type="button" disabled>解除する</button>
       <section id="result" class="result" tabindex="-1" hidden>
         <h2>解除しました</h2>
-        <p id="result-note"></p>
-        <a id="result-link" class="button primary wide"></a>
+        <p>移動先: <strong id="result-host"></strong></p>
+        <a id="result-link" class="button primary wide" target="_blank" rel="noopener noreferrer">コンテンツを開く</a>
       </section>
     </div>
     <p id="error" class="error" role="alert"></p>
     <noscript>このページを使うにはJavaScriptを有効にしてください。</noscript>
   </main>
+  <footer id="footer" class="footer" hidden>
+    <p>このページは<a id="site-name" href="/"></a>の利用者が作成しました。パスワードやカード番号を求められたら入力しないでください。</p>
+    <p>リンク番号: <span id="code"></span> <a id="contact" hidden>問題を報告</a></p>
+  </footer>
 </body>
 </html>

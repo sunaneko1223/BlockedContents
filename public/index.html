@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BlockedContents</title>
+  <meta name="description" content="条件をクリアした人だけにURLを配布できるリンクを、登録なしで作れます。">
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/editor.js"></script>
+</head>
+<body>
+  <header class="topbar"><a id="site-name" href="/">BlockedContents</a></header>
+
+  <main class="page">
+    <h1 id="heading">条件つきの配布リンクを作る</h1>
+    <p id="lead" class="lead">SNS登録や合言葉などをクリアした人だけに、URLを渡せます。登録は不要です。</p>
+    <p id="notice" role="status" class="notice"></p>
+
+    <section id="created" class="result" tabindex="-1" hidden>
+      <h2>リンクができました</h2>
+      <label>配布リンク<input id="share-url" readonly></label>
+      <div class="buttons start">
+        <button class="button primary" type="button" data-copy="share-url">配布リンクをコピー</button>
+        <a id="share-open" class="button" target="_blank" rel="noopener">開いて確認</a>
+      </div>
+      <div id="manage-result" class="stack">
+        <label>管理リンク(編集・停止・削除用)<input id="manage-url" readonly></label>
+        <div class="buttons start"><button class="button" type="button" data-copy="manage-url">管理リンクをコピー</button></div>
+        <p class="hint">管理リンクは再発行できません。必ず保存し、他の人には教えないでください。</p>
+      </div>
+      <p id="permanent-note" class="hint">このリンクは後から編集・停止できません。直すときは作り直してください。</p>
+    </section>
+
+    <section id="manage-tools" class="panel" hidden>
+      <p id="stats" class="stats"></p>
+      <label>配布リンク<input id="managed-url" readonly></label>
+      <div class="buttons start">
+        <button class="button primary" type="button" data-copy="managed-url">コピー</button>
+        <button id="toggle" class="button" type="button"></button>
+        <button id="delete" class="button danger" type="button">削除</button>
+      </div>
+    </section>
+
+    <form id="form" class="panel stack">
+      <label>タイトル
+        <input name="title" maxlength="100" required>
+      </label>
+      <label>説明(任意)
+        <textarea name="description" rows="2" maxlength="500"></textarea>
+      </label>
+      <label>配布するURL
+        <input name="url" type="url" maxlength="2000" placeholder="https://" required>
+      </label>
+      <p class="hint">ファイルを配るときは、Googleドライブなどに置いて共有URLを入れてください。</p>
+
+      <fieldset>
+        <legend>解除の条件</legend>
+        <ol id="conditions" class="editor-conditions"></ol>
+        <div class="add">
+          <button class="button" type="button" data-add="link">+ SNS登録・リンク</button>
+          <button class="button" type="button" data-add="passphrase">+ 合言葉</button>
+          <button class="button" type="button" data-add="check">+ 確認チェック</button>
+        </div>
+        <p id="reset-note" class="hint" hidden>条件を変えると、訪問者の達成状況は最初からになります。</p>
+      </fieldset>
+
+      <p class="error" id="error" role="alert"></p>
+      <button id="submit" class="button primary wide">リンクを作る</button>
+      <p class="hint">SNSに本当に登録したかは確認できません。リンクを開いて指定の秒数が経つとクリアになります。入力した内容は、このサイトの運営者が確認できます。</p>
+    </form>
+
+    <section id="history" class="history" hidden>
+      <h2>このブラウザで作ったリンク</h2>
+      <ul id="history-list" class="links"></ul>
+    </section>
+  </main>
+
+  <footer class="footer"><a id="contact" hidden>運営者への連絡</a></footer>
+
+  <dialog id="confirm" aria-labelledby="confirm-text">
+    <p id="confirm-text">このリンクを削除しますか?配布リンクは使えなくなり、元に戻せません。</p>
+    <div class="buttons">
+      <button id="confirm-cancel" class="button" type="button">キャンセル</button>
+      <button id="confirm-delete" class="button danger" type="button">削除</button>
+    </div>
+  </dialog>
+
+  <datalist id="label-suggestions">
+    <option value="YouTubeでチャンネル登録する"></option>
+    <option value="Xでフォローする"></option>
+    <option value="Instagramでフォローする"></option>
+    <option value="TikTokでフォローする"></option>
+    <option value="Discordサーバーに参加する"></option>
+  </datalist>
+</body>
+</html>

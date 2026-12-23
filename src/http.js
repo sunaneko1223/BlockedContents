@@ -41,19 +41,3 @@ export async function readJson(req) {
   }
   return body;
 }
-
-export function getCookie(req, name) {
-  const prefix = `${name}=`;
-  const pair = (req.headers.cookie ?? '').split(';').map((part) => part.trim()).find((part) => part.startsWith(prefix));
-  return pair?.slice(prefix.length);
-}
-
-export function setCookie(res, name, value, { path, maxAge, sameSite, secure }) {
-  res.setHeader('Set-Cookie',
-    `${name}=${value}; Path=${path}; Max-Age=${maxAge}; HttpOnly; SameSite=${sameSite}${secure ? '; Secure' : ''}`);
-}
-
-export function attachmentHeader(name) {
-  const encoded = encodeURIComponent(name.toWellFormed()).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
-  return `attachment; filename*=UTF-8''${encoded}`;
-}

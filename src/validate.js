@@ -1,8 +1,9 @@
 import { HttpError } from './http.js';
 
-const SLUG = /^[A-Za-z0-9_-]{3,64}$/;
-const MAX_CONDITIONS = 20;
+const MAX_CONDITIONS = 10;
 const MAX_WAIT_SECONDS = 300;
+const MAX_URL_LENGTH = 2000;
+export const MAX_ANSWER_LENGTH = 200;
 
 function text(value, name, max, { required = true } = {}) {
   const result = typeof value === 'string' ? value.trim() : '';
@@ -12,10 +13,14 @@ function text(value, name, max, { required = true } = {}) {
 }
 
 function httpUrl(value, name) {
-  const url = URL.parse(text(value, name, 2000));
+  const url = URL.parse(text(value, name, MAX_URL_LENGTH));
   if (!url || !['http:', 'https:'].includes(url.protocol)) {
     throw new HttpError(400, `${name}は http:// または https:// で始まるURLにしてください。`);
   }
+  // https://有名サイト@偽サイト のような、移動先を誤認させるURLを防ぐ
+  if (url.username || url.password) throw new HttpError(400, `${name}にユーザー名やパスワードを含めないでください。`);
+  // 日本語などは変換後に長くなる
+  if (url.href.length > MAX_URL_LENGTH) throw new HttpError(400, `${name}が長すぎます。短いURLにしてください。`);
   return url.href;
 }
 
@@ -31,7 +36,7 @@ function condition(input, index) {
       return { type: 'link', label, url: httpUrl(input.url, `${at}URL`), waitSeconds };
     }
     case 'passphrase':
-      return { type: 'passphrase', label, answer: text(input.answer, `${at}合言葉`, 200) };
+      return { type: 'passphrase', label, answer: text(input.answer, `${at}合言葉`, MAX_ANSWER_LENGTH) };
     case 'check':
       return { type: 'check', label };
     default:
@@ -39,26 +44,15 @@ function condition(input, index) {
   }
 }
 
-export function parseSlug(value) {
-  if (value === undefined || value === '') return null;
-  if (typeof value !== 'string' || !SLUG.test(value)) {
-    throw new HttpError(400, 'リンクの文字列は半角英数字と - _ で3〜64文字にしてください。');
-  }
-  return value;
-}
-
 export function parseLink(body) {
   const { conditions } = body;
   if (!Array.isArray(conditions) || conditions.length < 1 || conditions.length > MAX_CONDITIONS) {
     throw new HttpError(400, `条件は1〜${MAX_CONDITIONS}個にしてください。`);
   }
-  if (!['file', 'url'].includes(body.contentType)) throw new HttpError(400, '配布する中身を選んでください。');
-  const isFile = body.contentType === 'file';
   return {
     title: text(body.title, 'タイトル', 100),
-    description: text(body.description, '説明', 1000, { required: false }),
-    url: isFile ? null : httpUrl(body.url, '配布するURL'),
-    fileKey: isFile ? text(body.fileKey, '配布するファイル', 100) : null,
+    description: text(body.description, '説明', 500, { required: false }),
+    url: httpUrl(body.url, '配布するURL'),
     conditions: conditions.map(condition),
   };
 }
